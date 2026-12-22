@@ -6144,6 +6144,9 @@ a {
 
 .node-metric__label--load .app-icon { color: var(--violet); }
 .node-box--traffic .node-box__row:first-child .node-box__text { text-align: right; }
+.node-box--traffic .node-box__row { gap: 2px; font-size: 10px; }
+.node-box--traffic .node-box__label { flex: 0 0 auto; }
+.node-box--traffic .node-box__text { margin-left: auto; overflow: visible; text-overflow: clip; }
 .node-probe:focus-visible { outline: 2px solid var(--emerald); outline-offset: 2px; }
 .node-probe-dialog { display: flex; flex-direction: column; gap: 16px; }
 .node-probe-dialog__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

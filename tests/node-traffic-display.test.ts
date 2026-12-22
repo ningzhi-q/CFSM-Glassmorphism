@@ -49,6 +49,15 @@ function withMonthly(received: number | null, transmitted: number | null): Parti
   }
 }
 
+function withCumulative(received: number | null, transmitted: number | null): Partial<GlassServer> {
+  return {
+    network: {
+      inSpeed: null, outSpeed: null, received, transmitted,
+      monthlyReceived: 3 * GiB, monthlyTransmitted: GiB,
+    },
+  }
+}
+
 describe('节点流量显示口径', () => {
   it('不限流量时显示真实已用量 / ∞，不再把已用量当成未知', () => {
     // CFSM 自己按 `parseFloat(traffic_limit) || 0` 判断：空、0 都是不限流量。
@@ -122,18 +131,18 @@ async function listTraffic(overrides: Partial<GlassServer>): Promise<string> {
 }
 
 describe('节点卡片与节点列表的流量格', () => {
-  it.each(['comfortable', 'mini'] as const)('卡片（%s）：不限流量显示已用量 / ∞', async (density) => {
-    expect(await cardTraffic({}, density)).toEqual({ head: '-', hint: '本月 4.0 GB / ∞' })
+  it.each(['comfortable', 'mini'] as const)('卡片（%s）：累计与本月使用量完整显示', async (density) => {
+    expect(await cardTraffic(withCumulative(2 * GiB, 2 * GiB), density)).toEqual({ head: '4.0 GB', hint: '4.0 GB' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：有上限但已用量未知时不出现「∞」', async (density) => {
     const traffic = await cardTraffic({ trafficLimit: '550.0', ...withMonthly(null, null) }, density)
-    expect(traffic).toEqual({ head: '-', hint: '本月 - / 550.0 GB' })
+    expect(traffic).toEqual({ head: '-', hint: '-' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：站点关闭流量展示时不呈现数值', async (density) => {
     const traffic = await cardTraffic({ showTraffic: false, trafficLimit: '550.0' }, density)
-    expect(traffic).toEqual({ head: '-', hint: '本月 - / -' })
+    expect(traffic).toEqual({ head: '-', hint: '-' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：总流量等于累计上行与累计下行之和', async (density) => {
@@ -143,7 +152,7 @@ describe('节点卡片与节点列表的流量格', () => {
         monthlyReceived: 3 * GiB, monthlyTransmitted: GiB,
       },
     }, density)
-    expect(traffic).toEqual({ head: '30.0 GB', hint: '本月 4.0 GB / ∞' })
+    expect(traffic).toEqual({ head: '30.0 GB', hint: '4.0 GB' })
   })
 
   it('列表：与卡片同一口径', async () => {
