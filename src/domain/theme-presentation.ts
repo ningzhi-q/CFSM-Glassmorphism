@@ -362,6 +362,25 @@ export function cumulativeTrafficText(server: GlassServer): string {
   return formatDisplayBytes(cumulativeTrafficBytes(server))
 }
 
+export function compactTrafficBytesText(value: number | null): string {
+  const split = formatDisplayBytesSplit(value)
+  if (!split.unit || split.value === MISSING_TEXT) return split.value
+  const number = Number(split.value)
+  const valueText = (split.unit === 'TB' || split.unit === 'PB') && Number.isFinite(number)
+    ? number.toFixed(1)
+    : split.value
+  return `${valueText} ${split.unit}`
+}
+
+export function cumulativeTrafficCompactText(server: GlassServer): string {
+  return compactTrafficBytesText(cumulativeTrafficBytes(server))
+}
+
+export function trafficUsageCompactText(view: TrafficDisplay): string {
+  if (view.kind === 'hidden') return MISSING_TEXT
+  return compactTrafficBytesText(view.used)
+}
+
 /** 进度条与配色只认有上限且已用量已知的百分比。 */
 export function trafficDisplayPercent(view: TrafficDisplay): number | null {
   return view.kind === 'limited' ? view.percent : null
