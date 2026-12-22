@@ -11,7 +11,7 @@ import { MISSING_TEXT } from '@/utils/format'
  * 节点流量显示口径（v1.1.15）。
  *
  * Komari NodeCard 没有上限时显示 `∞` 与真实的 `已用 / ∞`；此前本主题在没有上限时把已用量
- * 整个当成未知，显示 `— / ∞`。另外两种情况此前都显示「∞」，等于宣称不限流量：
+ * 整个当成未知，显示 `— / ∞`。卡片现在把累计总流量和本月配额用量分别显示：
  * 站点关闭流量展示（CFSM `show_tf`，上游没有这个开关）、有上限但月度计数缺失
  * （上游把缺失按 0 计）。现在前者不呈现任何数值，后者保留上限、已用量如实为未知。
  */
@@ -123,17 +123,27 @@ async function listTraffic(overrides: Partial<GlassServer>): Promise<string> {
 
 describe('节点卡片与节点列表的流量格', () => {
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：不限流量显示已用量 / ∞', async (density) => {
-    expect(await cardTraffic({}, density)).toEqual({ head: '∞', hint: '4.0 GB / ∞' })
+    expect(await cardTraffic({}, density)).toEqual({ head: '-', hint: '本月 4.0 GB / ∞' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：有上限但已用量未知时不出现「∞」', async (density) => {
     const traffic = await cardTraffic({ trafficLimit: '550.0', ...withMonthly(null, null) }, density)
-    expect(traffic).toEqual({ head: '-', hint: '- / 550.0 GB' })
+    expect(traffic).toEqual({ head: '-', hint: '本月 - / 550.0 GB' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：站点关闭流量展示时不呈现数值', async (density) => {
     const traffic = await cardTraffic({ showTraffic: false, trafficLimit: '550.0' }, density)
-    expect(traffic).toEqual({ head: '-', hint: '- / -' })
+    expect(traffic).toEqual({ head: '-', hint: '本月 - / -' })
+  })
+
+  it.each(['comfortable', 'mini'] as const)('卡片（%s）：总流量等于累计上行与累计下行之和', async (density) => {
+    const traffic = await cardTraffic({
+      network: {
+        inSpeed: null, outSpeed: null, received: 20 * GiB, transmitted: 10 * GiB,
+        monthlyReceived: 3 * GiB, monthlyTransmitted: GiB,
+      },
+    }, density)
+    expect(traffic).toEqual({ head: '30.0 GB', hint: '本月 4.0 GB / ∞' })
   })
 
   it('列表：与卡片同一口径', async () => {

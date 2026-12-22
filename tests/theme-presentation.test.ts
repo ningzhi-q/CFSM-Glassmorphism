@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildDetailCards,
   buildGeneralCards,
+  cumulativeTrafficText,
   daysUntilExpiry,
   isExpiring,
   isHighLoad,
@@ -12,6 +13,7 @@ import {
   resolveDetailCardKeys,
   resolveGeneralCardKeys,
   resolveQuickControlKeys,
+  trafficDisplay,
 } from '@/domain/theme-presentation'
 import { probeSeries, visibleLoadCards } from '@/domain/detail-chart-options'
 import { EMPTY_RATE_VIEW } from '@/domain/finance'
@@ -42,6 +44,21 @@ function glass(overrides: Partial<GlassServer> = {}): GlassServer {
 }
 
 describe('round 7 theme presentation contracts', () => {
+  it('keeps cumulative total and monthly quota on their respective data meanings', () => {
+    const server = glass({
+      trafficCalculationType: 'max',
+      network: {
+        inSpeed: null, outSpeed: null,
+        received: 13.6 * 1024 ** 4,
+        transmitted: 13.55 * 1024 ** 4,
+        monthlyReceived: 1.2 * 1024 ** 4,
+        monthlyTransmitted: 1.55 * 1024 ** 4,
+      },
+    })
+    expect(cumulativeTrafficText(server)).toBe('27.15 TB')
+    expect(trafficDisplay(server)).toMatchObject({ kind: 'unlimited', used: 1.55 * 1024 ** 4 })
+  })
+
   it('永久条目不产生虚构天数或到期告警，详情显示永久及真实财务值', () => {
     expect(daysUntilExpiry('never')).toBeNull()
     expect(isExpiring(glass({ expireDate: 'never' }), 30)).toBe(false)
