@@ -4,7 +4,7 @@ import {
   type CfsmSocketConnection,
   type CfsmSocketOptions,
 } from './websocket'
-import type { VisibilitySource } from './dashboard-realtime'
+import type { VisibilitySource, WindowLifecycleSource } from './dashboard-realtime'
 
 const DEFAULT_FALLBACK_INTERVAL_MS = 60_000
 /** 与首页回退轮询同一条下限，理由见 `dashboard-realtime.ts`。 */
@@ -31,6 +31,7 @@ export interface DetailRealtimeOptions {
   onPausedChange(paused: boolean): void
   createSocket?: DetailSocketFactory
   documentRef?: VisibilitySource
+  windowRef?: WindowLifecycleSource
   scheduler?: DetailRealtimeScheduler
   /** 固定值，或每次启动回退轮询时读取的取值函数（设置改了无需重建连接）。 */
   fallbackIntervalMs?: number | (() => number)
@@ -56,6 +57,7 @@ function defaultDocument(): VisibilitySource | undefined {
 export function createDetailRealtime(options: DetailRealtimeOptions): DetailRealtimeController {
   const createSocket = options.createSocket ?? createCfsmSocket
   const documentRef = options.documentRef ?? defaultDocument()
+  const windowRef = options.windowRef ?? (typeof window === 'undefined' ? undefined : window)
   const scheduler = options.scheduler ?? defaultScheduler
   function fallbackIntervalMs(): number {
     const configured = typeof options.fallbackIntervalMs === 'function'
@@ -155,7 +157,11 @@ export function createDetailRealtime(options: DetailRealtimeOptions): DetailReal
       stopFallback()
       return
     }
-    if (timedOut || paused) return
+    if (paused) return
+    if (timedOut) {
+      timedOut = false
+      options.onTimeoutChange(false)
+    }
     void refreshAndReconnect(visibilityRevision)
   }
 
@@ -164,6 +170,8 @@ export function createDetailRealtime(options: DetailRealtimeOptions): DetailReal
       if (started || disposed) return
       started = true
       documentRef?.addEventListener('visibilitychange', handleVisibilityChange)
+      windowRef?.addEventListener('focus', handleVisibilityChange)
+      windowRef?.addEventListener('pageshow', handleVisibilityChange)
       connect()
     },
     continueAfterTimeout() {
@@ -196,6 +204,8 @@ export function createDetailRealtime(options: DetailRealtimeOptions): DetailReal
       disposed = true
       visibilityRevision += 1
       documentRef?.removeEventListener('visibilitychange', handleVisibilityChange)
+      windowRef?.removeEventListener('focus', handleVisibilityChange)
+      windowRef?.removeEventListener('pageshow', handleVisibilityChange)
       closeConnection()
       stopFallback()
     },

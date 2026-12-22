@@ -3,6 +3,7 @@ import {
   createDashboardRealtime,
   type DashboardRealtimeSource,
   type VisibilitySource,
+  type WindowLifecycleSource,
 } from '@/services/cfsm/dashboard-realtime'
 import type {
   CfsmSocketConnection,
@@ -23,6 +24,25 @@ class FakeVisibility implements VisibilitySource {
 
   emit(): void {
     for (const listener of this.listeners) listener()
+  }
+}
+
+class FakeWindowLifecycle implements WindowLifecycleSource {
+  private readonly listeners = new Map<'focus' | 'pageshow', Set<() => void>>([
+    ['focus', new Set()],
+    ['pageshow', new Set()],
+  ])
+
+  addEventListener(type: 'focus' | 'pageshow', listener: () => void): void {
+    this.listeners.get(type)?.add(listener)
+  }
+
+  removeEventListener(type: 'focus' | 'pageshow', listener: () => void): void {
+    this.listeners.get(type)?.delete(listener)
+  }
+
+  emit(type: 'focus' | 'pageshow'): void {
+    for (const listener of this.listeners.get(type) ?? []) listener()
   }
 }
 
@@ -104,6 +124,31 @@ describe('dashboard realtime coordination', () => {
     controller.sync()
     expect(factory.connections[0]?.updateIds).toHaveBeenCalledWith(['a-2'])
     expect(factory.connections[1]?.close).toHaveBeenCalledOnce()
+    controller.dispose()
+  })
+
+  it('refreshes and reconnects when the window regains focus after a socket timeout', async () => {
+    const lifecycle = new FakeWindowLifecycle()
+    const factory = connectionFactory()
+    const refreshRest = vi.fn(async () => undefined)
+    const onTimeoutChange = vi.fn()
+    const controller = createDashboardRealtime({
+      getSources: () => [{ base: 'https://a.example', ids: ['a-1'] }],
+      getTimeoutMinutes: () => 1,
+      refreshRest,
+      onSampleBatches: vi.fn(), onSourceState: vi.fn(), onFallbackChange: vi.fn(),
+      onTimeoutChange, onPausedChange: vi.fn(),
+      createSocket: factory.createSocket, windowRef: lifecycle,
+    })
+
+    controller.start()
+    factory.options[0]?.onTimeout()
+    expect(onTimeoutChange).toHaveBeenLastCalledWith(true)
+
+    lifecycle.emit('focus')
+    await vi.waitFor(() => expect(factory.connections).toHaveLength(2))
+    expect(refreshRest).toHaveBeenCalledOnce()
+    expect(onTimeoutChange).toHaveBeenLastCalledWith(false)
     controller.dispose()
   })
 

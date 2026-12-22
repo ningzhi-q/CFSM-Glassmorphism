@@ -350,6 +350,18 @@ export function trafficDisplay(server: GlassServer): TrafficDisplay {
   return { kind: 'limited', used, limit, percent: used === null ? null : (used / limit) * 100 }
 }
 
+/** 累计总量使用节点累计收发字段，与卡片的累计上行 / 累计下行保持同一口径。 */
+export function cumulativeTrafficBytes(server: GlassServer): number | null {
+  const received = server.network.received
+  const transmitted = server.network.transmitted
+  if (received === null || transmitted === null) return null
+  return received + transmitted
+}
+
+export function cumulativeTrafficText(server: GlassServer): string {
+  return formatDisplayBytes(cumulativeTrafficBytes(server))
+}
+
 /** 进度条与配色只认有上限且已用量已知的百分比。 */
 export function trafficDisplayPercent(view: TrafficDisplay): number | null {
   return view.kind === 'limited' ? view.percent : null

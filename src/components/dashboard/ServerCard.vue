@@ -14,10 +14,10 @@ import { resolveRegionCoordinates } from '@/domain/advanced-tools'
 import { probeDisplayRows, type ProbeDisplayMetric } from '@/domain/probe-display'
 import {
   daysUntilExpiry,
+  cumulativeTrafficText,
   remainingValue,
   trafficDisplay,
   trafficDisplayPercent,
-  trafficHeadText,
   trafficRatioText,
 } from '@/domain/theme-presentation'
 import { flagUrl, hideMissingFlag } from '@/utils/flags'
@@ -96,6 +96,8 @@ const trafficView = computed(() => trafficDisplay(props.server))
 const trafficPercent = computed(() => trafficDisplayPercent(trafficView.value))
 const trafficTone = computed(() => trafficTextTone(trafficPercent.value))
 const trafficCritical = computed(() => trafficPercent.value !== null && trafficPercent.value >= 95)
+const cumulativeTraffic = computed(() => cumulativeTrafficText(props.server))
+const trafficBoxTitle = computed(() => `累计流量：${cumulativeTraffic.value}。本月流量：${trafficRatioText(trafficView.value)}`)
 const loadPercent = computed(() => loadCapacityPercent(props.server.load.one, props.server.cpuCores))
 const loadTooltip = computed(() => `最近 1 / 5 / 15 分钟平均负载：${formatLoad(props.server.load.one)} / ${formatLoad(props.server.load.five)} / ${formatLoad(props.server.load.fifteen)}。`
   + (props.server.cpuCores && props.server.cpuCores > 0 ? `进度条按 ${props.server.cpuCores} 核容量计算，100% 表示平均每核有一个运行或等待任务。` : '未提供核心数，不计算负载进度。'))
@@ -457,14 +459,14 @@ function hideMissingImage(event: Event): void {
             <span class="node-box__text">{{ formatDisplayBytes(server.network.received) }}</span>
           </span>
         </div>
-        <div class="node-box node-box--traffic" data-node-box="traffic" :title="`流量：${trafficRatioText(trafficView)}`">
+        <div class="node-box node-box--traffic" data-node-box="traffic" :title="trafficBoxTitle">
           <span class="node-box__row">
             <AppIcon name="tabler:arrows-transfer-up-down" :size="11" />
-            <span>流量</span>
-            <span class="node-box__text" :class="`node-metric__value--${trafficTone}`">{{ trafficHeadText(trafficView) }}</span>
+            <span>总流量</span>
+            <span class="node-box__text">{{ cumulativeTraffic }}</span>
           </span>
           <span class="node-box__row" :class="{ 'node-metric__hint--danger': trafficCritical }">
-            <span class="node-box__text">{{ trafficRatioText(trafficView) }}</span>
+            <span class="node-box__text" :class="`node-metric__value--${trafficTone}`">本月 {{ trafficRatioText(trafficView) }}</span>
           </span>
         </div>
       </div>
