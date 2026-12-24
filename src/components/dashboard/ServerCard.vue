@@ -478,6 +478,7 @@ function hideMissingImage(event: Event): void {
             <span class="node-box__text">{{ formatCount(server.tcpConnections) }}</span>
           </span>
           <span class="node-box__row">
+            <span class="node-box__icon-spacer" aria-hidden="true"></span>
             <span class="node-box__label">UDP</span>
             <span class="node-box__text">{{ formatCount(server.udpConnections) }}</span>
           </span>
