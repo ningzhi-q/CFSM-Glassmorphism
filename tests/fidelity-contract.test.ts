@@ -296,6 +296,7 @@ describe('Komari fidelity contracts', () => {
     expect(card).toContain('node-metric__label--memory')
     expect(card).toContain('node-metric__label--disk')
     expect(card).toContain('node-metric__label--load')
+    expect(card).toContain('data-node-box="connections"')
     expect(card).toContain('data-node-box="traffic"')
     // 三列信息框保持上游图标和独立截断层；到期日期不直接塞进窄框。
     expect(card).toContain('expiryFullText.value')
