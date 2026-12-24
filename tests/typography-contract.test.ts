@@ -295,10 +295,11 @@ describe('剩余天数行按上游收紧间隙', () => {
 
   it('流量盒挂完整文本提示，到期信息已移到可换行芯片', () => {
     expect(serverCard).toContain(':title="trafficBoxTitle"')
+    expect(serverCard).toContain(':title="connectionBoxTitle"')
     expect(serverCard).toContain('累计流量：${cumulativeTrafficFull.value}。本月流量：${trafficRatioText(trafficView.value)}')
-    expect(serverCard).toContain('class="node-box__label">累计</span>')
-    expect(serverCard).toContain('class="node-box__label">本月</span>')
-    expect(stylesheet).toContain('.node-box--traffic .node-box__text { margin-left: auto; overflow: visible; text-overflow: clip; }')
+    expect(serverCard).toContain('class="node-traffic-summary__label">总流量</span>')
+    expect(serverCard).toContain('class="node-traffic-summary__label">本月</span>')
+    expect(stylesheet).toContain('.node-traffic-summary__value { min-width: 0; margin-left: auto; overflow: visible; white-space: nowrap; }')
     expect(serverCard).toContain("expiry: expireVisible.value ? expiryFullText.value : ''")
     expect(serverCard).toContain('剩余价值 ${remainingValueText.value}')
   })

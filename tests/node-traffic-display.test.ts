@@ -113,7 +113,7 @@ async function cardTraffic(overrides: Partial<GlassServer>, density: 'comfortabl
   const html = await renderToString(createSSRApp(ServerCard, {
     server: server(overrides), showSource: false, density, favorite: false, priceVisible: true,
   }))
-  const match = /data-node-box="traffic"[^>]*>[\s\S]*?<span class="[^"]*node-box__text[^"]*">([^<]*)<\/span>[\s\S]*?<span class="[^"]*node-box__text[^"]*">([^<]*)<\/span>/.exec(html)
+  const match = /data-node-box="traffic"[^>]*>[\s\S]*?<span class="[^"]*node-traffic-summary__value[^"]*">([^<]*)<\/span>[\s\S]*?<span class="[^"]*node-traffic-summary__value[^"]*">([^<]*)<\/span>/.exec(html)
   expect(match).not.toBeNull()
   return { head: match?.[1]?.trim() ?? '', hint: match?.[2]?.trim() ?? '' }
 }
@@ -132,17 +132,17 @@ async function listTraffic(overrides: Partial<GlassServer>): Promise<string> {
 
 describe('节点卡片与节点列表的流量格', () => {
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：累计与本月使用量完整显示', async (density) => {
-    expect(await cardTraffic(withCumulative(2 * GiB, 2 * GiB), density)).toEqual({ head: '4.0 GB', hint: '4.0 GB' })
+    expect(await cardTraffic(withCumulative(2 * GiB, 2 * GiB), density)).toEqual({ head: '4.0 GB', hint: '4.0 GB / ∞' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：有上限但已用量未知时不出现「∞」', async (density) => {
     const traffic = await cardTraffic({ trafficLimit: '550.0', ...withMonthly(null, null) }, density)
-    expect(traffic).toEqual({ head: '-', hint: '-' })
+    expect(traffic).toEqual({ head: '-', hint: '- / 550.0 GB' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：站点关闭流量展示时不呈现数值', async (density) => {
     const traffic = await cardTraffic({ showTraffic: false, trafficLimit: '550.0' }, density)
-    expect(traffic).toEqual({ head: '-', hint: '-' })
+    expect(traffic).toEqual({ head: '-', hint: '- / -' })
   })
 
   it.each(['comfortable', 'mini'] as const)('卡片（%s）：总流量等于累计上行与累计下行之和', async (density) => {
@@ -152,7 +152,7 @@ describe('节点卡片与节点列表的流量格', () => {
         monthlyReceived: 3 * GiB, monthlyTransmitted: GiB,
       },
     }, density)
-    expect(traffic).toEqual({ head: '30.0 GB', hint: '4.0 GB' })
+    expect(traffic).toEqual({ head: '30.0 GB', hint: '4.0 GB / ∞' })
   })
 
   it('列表：与卡片同一口径', async () => {

@@ -26,6 +26,7 @@ import { flagUrl, hideMissingFlag } from '@/utils/flags'
 import { osDisplayName, osIconUrl } from '@/utils/os-icon'
 import {
   formatCurrencyValue,
+  formatCount,
   formatDisplayBytes,
   formatDisplayMebibytes,
   formatDisplayPrice,
@@ -101,7 +102,14 @@ const trafficCritical = computed(() => trafficPercent.value !== null && trafficP
 const cumulativeTraffic = computed(() => cumulativeTrafficCompactText(props.server))
 const cumulativeTrafficFull = computed(() => cumulativeTrafficText(props.server))
 const monthlyTraffic = computed(() => trafficUsageCompactText(trafficView.value))
+const monthlyTrafficLimit = computed(() => {
+  if (trafficView.value.kind === 'hidden') return MISSING_TEXT
+  if (trafficView.value.kind === 'unlimited') return '∞'
+  return formatDisplayBytes(trafficView.value.limit)
+})
+const monthlyTrafficSummary = computed(() => `${monthlyTraffic.value} / ${monthlyTrafficLimit.value}`)
 const trafficBoxTitle = computed(() => `累计流量：${cumulativeTrafficFull.value}。本月流量：${trafficRatioText(trafficView.value)}`)
+const connectionBoxTitle = computed(() => `TCP ${formatCount(props.server.tcpConnections)} / UDP ${formatCount(props.server.udpConnections)}`)
 const loadPercent = computed(() => loadCapacityPercent(props.server.load.one, props.server.cpuCores))
 const loadTooltip = computed(() => `最近 1 / 5 / 15 分钟平均负载：${formatLoad(props.server.load.one)} / ${formatLoad(props.server.load.five)} / ${formatLoad(props.server.load.fifteen)}。`
   + (props.server.cpuCores && props.server.cpuCores > 0 ? `进度条按 ${props.server.cpuCores} 核容量计算，100% 表示平均每核有一个运行或等待任务。` : '未提供核心数，不计算负载进度。'))
@@ -463,17 +471,29 @@ function hideMissingImage(event: Event): void {
             <span class="node-box__text">{{ formatDisplayBytes(server.network.received) }}</span>
           </span>
         </div>
-        <div class="node-box node-box--traffic" data-node-box="traffic" :title="trafficBoxTitle">
+        <div class="node-box node-box--connections" data-node-box="connections" :title="connectionBoxTitle">
           <span class="node-box__row">
-            <AppIcon name="tabler:arrows-transfer-up-down" :size="11" />
-            <span class="node-box__label">累计</span>
-            <span class="node-box__text">{{ cumulativeTraffic }}</span>
+            <AppIcon name="tabler:plug-connected" :size="11" />
+            <span class="node-box__label">TCP</span>
+            <span class="node-box__text">{{ formatCount(server.tcpConnections) }}</span>
           </span>
-          <span class="node-box__row" :class="{ 'node-metric__hint--danger': trafficCritical }">
-            <span class="node-box__label">本月</span>
-            <span class="node-box__text" :class="`node-metric__value--${trafficTone}`">{{ monthlyTraffic }}</span>
+          <span class="node-box__row">
+            <span class="node-box__label">UDP</span>
+            <span class="node-box__text">{{ formatCount(server.udpConnections) }}</span>
           </span>
         </div>
+      </div>
+
+      <div class="node-traffic-summary" data-node-box="traffic" :title="trafficBoxTitle">
+        <span class="node-traffic-summary__item">
+          <AppIcon name="tabler:arrows-transfer-up-down" :size="11" />
+          <span class="node-traffic-summary__label">总流量</span>
+          <span class="node-traffic-summary__value">{{ cumulativeTraffic }}</span>
+        </span>
+        <span class="node-traffic-summary__item" :class="{ 'node-metric__hint--danger': trafficCritical }">
+          <span class="node-traffic-summary__label">本月</span>
+          <span class="node-traffic-summary__value" :class="`node-metric__value--${trafficTone}`">{{ monthlyTrafficSummary }}</span>
+        </span>
       </div>
 
       <div v-if="probeRows.length" class="node-probe-rows">
